@@ -100,6 +100,14 @@ class MeasurementComparisonScreen extends StatelessWidget {
                   ),
                   const Divider(color: AppColors.glassBorder),
                   _buildComparisonRow(
+                    'Kas',
+                    oldMeasurement.muscleMass,
+                    newMeasurement.muscleMass,
+                    'kg',
+                    reverseLogic: false, // Increase is good
+                  ),
+                  const Divider(color: AppColors.glassBorder),
+                  _buildComparisonRow(
                     'Su',
                     oldMeasurement.waterPercentage,
                     newMeasurement.waterPercentage,

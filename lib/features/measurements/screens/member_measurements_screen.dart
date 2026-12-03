@@ -231,35 +231,38 @@ class _MemberMeasurementsScreenState extends State<MemberMeasurementsScreen> {
                 )
               : null)
           : (widget.memberId == null && widget.member == null
-              ? FloatingActionButton(
-                  onPressed: () async {
-                    // Current user is the member
-                    final user = _supabase.auth.currentUser;
-                    if (user == null) return;
-                    
-                    final member = _member ?? Member(
-                      id: user.id,
-                      name: 'Ben',
-                      email: user.email ?? '',
-                      phone: '',
-                      joinDate: DateTime.now(),
-                    );
-                    
-                    final result = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => AddMeasurementScreen(
-                          member: member,
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 80.0),
+                  child: FloatingActionButton(
+                    onPressed: () async {
+                      // Current user is the member
+                      final user = _supabase.auth.currentUser;
+                      if (user == null) return;
+                      
+                      final member = _member ?? Member(
+                        id: user.id,
+                        name: 'Ben',
+                        email: user.email ?? '',
+                        phone: '',
+                        joinDate: DateTime.now(),
+                      );
+                      
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AddMeasurementScreen(
+                            member: member,
+                          ),
                         ),
-                      ),
-                    );
+                      );
 
-                    if (result == true) {
-                      _loadMeasurements();
-                    }
-                  },
-                  backgroundColor: AppColors.primaryYellow,
-                  child: const Icon(Icons.add, color: Colors.black),
+                      if (result == true) {
+                        _loadMeasurements();
+                      }
+                    },
+                    backgroundColor: AppColors.primaryYellow,
+                    child: const Icon(Icons.add, color: Colors.black),
+                  ),
                 )
               : null),
       body: SafeArea(
@@ -445,27 +448,22 @@ class _MemberMeasurementsScreenState extends State<MemberMeasurementsScreen> {
                                 ),
                               ),
                               
-                              // Actions for Trainer, Arrow for Member
-                              if (widget.memberId != null && !_isSelectionMode)
+                              // Actions for Trainer and Member
+                              if (!_isSelectionMode)
                                 PopupMenuButton<String>(
                                   icon: const Icon(Icons.more_vert, color: Colors.white54),
                                   color: AppColors.surfaceDark,
                                   onSelected: (value) async {
                                     if (value == 'edit') {
-                                        // We need the Member object. 
-                                        // Since we only have memberId in the widget, we might need to fetch it or pass it.
-                                        // But wait, AddMeasurementScreen requires a Member object. 
-                                        // We should probably construct a minimal Member object or fetch it.
-                                        // For now, let's construct one with ID and Name (if available).
-                                        // Actually the screen title usually has name if passed.
-                                        // Let's assume we can pass a dummy Member with correct ID.
-                                        final member = Member(
-                                          id: widget.memberId!,
-                                          name: 'Üye', // Placeholder, used for title potentially
-                                          email: '',
+                                        final user = _supabase.auth.currentUser;
+                                        
+                                        final member = widget.member ?? _member ?? Member(
+                                          id: widget.memberId ?? user?.id ?? '',
+                                          name: 'Üye',
+                                          email: user?.email ?? '',
                                           phone: '',
                                           joinDate: DateTime.now(),
-                                        ); // Placeholder
+                                        );
                                         
                                         final result = await Navigator.push(
                                           context,
@@ -507,8 +505,6 @@ class _MemberMeasurementsScreenState extends State<MemberMeasurementsScreen> {
                                     ),
                                   ],
                                 )
-                              else if (!_isSelectionMode)
-                                const Icon(Icons.chevron_right, color: Colors.white54),
                             ],
                           ),
                         );

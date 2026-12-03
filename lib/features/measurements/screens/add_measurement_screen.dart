@@ -435,29 +435,27 @@ class _AddMeasurementScreenState extends State<AddMeasurementScreen> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(child: _buildNumberInput(_waterPercentageController, 'Su (%)')),
-                          const SizedBox(width: 12),
                           Expanded(child: _buildNumberInput(_muscleMassController, 'Kas Kütlesi (kg)')),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(child: _buildNumberInput(_boneMassController, 'Kemik (kg)')),
                           const SizedBox(width: 12),
-                          const Spacer(),
+                          Expanded(child: _buildNumberInput(_boneMassController, 'Kemik (kg)')),
                         ],
                       ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(child: _buildNumberInput(_visceralFatController, 'Visceral Yağ')),
+                          Expanded(child: _buildNumberInput(_waterPercentageController, 'Su (%)')),
                           const SizedBox(width: 12),
                           Expanded(child: _buildNumberInput(_metabolicAgeController, 'Metabolik Yaş', isInteger: true)),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      _buildNumberInput(_bmrController, 'Metabolizma Hızı (kcal)', isInteger: true),
+                      Row(
+                        children: [
+                          Expanded(child: _buildNumberInput(_bmrController, 'BMR (kcal)', isInteger: true)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _buildNumberInput(_visceralFatController, 'Visceral Yağ')),
+                        ],
+                      ),
                     ],
                   ),
                 ),
