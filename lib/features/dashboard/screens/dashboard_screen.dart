@@ -386,6 +386,9 @@ class _DashboardHomeState extends State<_DashboardHome> {
   int _unreadMessageCount = 0;
   int _unreadAnnouncementsCount = 0;
   int _upcomingPaymentsCount = 0;
+  // "memberId:sessionCount" keys of current upcoming payments; used to mark them as seen.
+  List<String> _upcomingPaymentKeys = [];
+  static const _seenUpcomingPaymentsKey = 'seen_upcoming_payment_keys';
   bool _isLoading = true;
   bool _isOnline = false;
   String _userInitials = 'PT';
@@ -573,6 +576,12 @@ class _DashboardHomeState extends State<_DashboardHome> {
     }
   }
 
+  Future<void> _markUpcomingPaymentsSeen() async {
+    setState(() => _upcomingPaymentsCount = 0);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_seenUpcomingPaymentsKey, _upcomingPaymentKeys);
+  }
+
   Future<void> _loadStats() async {
     try {
       final memberRepo = MemberRepository();
@@ -592,6 +601,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
 
       // Count upcoming payments (members with session_count <= 3)
       int upcomingCount = 0;
+      List<String> upcomingKeys = [];
       try {
         final user = Supabase.instance.client.auth.currentUser;
         if (user != null) {
@@ -603,7 +613,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
           if (prof != null && prof['organization_id'] != null) {
             var q = Supabase.instance.client
                 .from('members')
-                .select('id')
+                .select('id, session_count')
                 .eq('organization_id', prof['organization_id'])
                 .eq('is_multisport', false)
                 .eq('is_meditopia', false)
@@ -613,7 +623,14 @@ class _DashboardHomeState extends State<_DashboardHome> {
               q = q.eq('trainer_id', user.id);
             }
             final res = await q;
-            upcomingCount = (res as List).length;
+            upcomingKeys = (res as List)
+                .map((m) => '${m['id']}:${m['session_count']}')
+                .toList();
+            // Only count members the user hasn't seen yet (or whose remaining
+            // session count changed since they last opened the list).
+            final prefs = await SharedPreferences.getInstance();
+            final seen = prefs.getStringList(_seenUpcomingPaymentsKey)?.toSet() ?? {};
+            upcomingCount = upcomingKeys.where((k) => !seen.contains(k)).length;
           }
         }
       } catch (e) {
@@ -629,6 +646,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
           _todayClasses = todayClasses;
           _onlineTrainersCount = trainersCount;
           _upcomingPaymentsCount = upcomingCount;
+          _upcomingPaymentKeys = upcomingKeys;
           _isLoading = false;
         });
       }
@@ -706,6 +724,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
                                         children: [
                                           GestureDetector(
                                             onTap: () {
+                                              _markUpcomingPaymentsSeen();
                                               Navigator.push(
                                                 context,
                                                 MaterialPageRoute(
