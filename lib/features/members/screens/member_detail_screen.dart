@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
+import '../../../core/utils/membership_utils.dart';
 import '../../../data/models/member.dart';
 import '../../../data/models/profile.dart'; // Added
 import '../../../data/repositories/member_repository.dart';
@@ -516,6 +517,24 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                     value: DateFormat('dd MMMM yyyy', 'tr_TR')
                         .format(_currentMember.joinDate),
                   ),
+                  if (_currentMember.membershipStartDate != null) ...[
+                    const Divider(height: 24),
+                    _InfoRow(
+                      icon: Icons.event_available_rounded,
+                      label: 'Üyelik Başlangıç Tarihi',
+                      value: DateFormat('dd MMMM yyyy', 'tr_TR')
+                          .format(_currentMember.membershipStartDate!),
+                    ),
+                  ],
+                  if (_currentMember.membershipEndDate != null) ...[
+                    const Divider(height: 24),
+                    _InfoRow(
+                      icon: Icons.event_busy_rounded,
+                      label: 'Üyelik Bitiş Tarihi',
+                      value:
+                          '${DateFormat('dd MMMM yyyy', 'tr_TR').format(_currentMember.membershipEndDate!)}\n${MembershipUtils.statusText(_currentMember.membershipEndDate!)}',
+                    ),
+                  ],
                 ],
               ),
             ),

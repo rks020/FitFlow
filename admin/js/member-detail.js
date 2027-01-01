@@ -1,5 +1,6 @@
 import { supabaseClient } from './supabase-config.js';
 import { showToast, formatDate } from './utils.js';
+import { formatIsoDate, membershipStatus } from './modules/membership.js';
 import { checkConflicts } from './modules/classes.js';
 import { setupClassDetailModal, openClassDetailModal, setUpdateCallback } from './modules/class-details.js';
 
@@ -74,6 +75,16 @@ async function loadMemberDetails() {
 
         document.getElementById('member-name').textContent = member.name;
         document.getElementById('member-email').textContent = member.email || 'Email yok';
+
+        const membershipEl = document.getElementById('member-membership');
+        if (member.membership_start_date || member.membership_end_date) {
+            membershipEl.textContent = `Üyelik: ${formatIsoDate(member.membership_start_date)} → ${formatIsoDate(member.membership_end_date)}`;
+            if (member.membership_end_date) {
+                const status = membershipStatus(member.membership_end_date);
+                membershipEl.textContent += ` • ${status.text}`;
+                membershipEl.style.color = status.color;
+            }
+        }
 
         // Hide session counts for Multisport/Meditopia
         if (member.is_multisport || member.is_meditopia) {

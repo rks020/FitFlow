@@ -1,3 +1,5 @@
+import '../../core/utils/membership_utils.dart';
+
 class Member {
   final String id;
   final String name;
@@ -17,6 +19,8 @@ class Member {
   final bool passwordChanged; // TRUE = user has changed password, FALSE = still using temp password
   final bool isMultisport; // Added field
   final bool isMeditopia; // Added field
+  final DateTime? membershipStartDate;
+  final DateTime? membershipEndDate;
 
   
   Member({
@@ -38,6 +42,8 @@ class Member {
     this.passwordChanged = true, // Default to true (assume password changed)
     this.isMultisport = false, // Default false
     this.isMeditopia = false, // Default false
+    this.membershipStartDate,
+    this.membershipEndDate,
   });
   
   Map<String, dynamic> toMap() {
@@ -121,6 +127,8 @@ class Member {
       passwordChanged: pwdChanged,
       isMultisport: (map['is_multisport'] ?? false) as bool,
       isMeditopia: (map['is_meditopia'] ?? false) as bool,
+      membershipStartDate: MembershipUtils.parseDbDate(map['membership_start_date']),
+      membershipEndDate: MembershipUtils.parseDbDate(map['membership_end_date']),
     );
   }
   
@@ -141,6 +149,8 @@ class Member {
     bool? passwordChanged,
     bool? isMultisport,
     bool? isMeditopia,
+    DateTime? membershipStartDate,
+    DateTime? membershipEndDate,
   }) {
     return Member(
       id: id ?? this.id,
@@ -153,12 +163,16 @@ class Member {
       emergencyContact: emergencyContact ?? this.emergencyContact,
       emergencyPhone: emergencyPhone ?? this.emergencyPhone,
       notes: notes ?? this.notes,
+      trainerId: trainerId,
+      trainerName: trainerName,
       subscriptionPackage: subscriptionPackage ?? this.subscriptionPackage,
       sessionCount: sessionCount ?? this.sessionCount,
       organizationId: organizationId ?? this.organizationId,
       passwordChanged: passwordChanged ?? this.passwordChanged,
       isMultisport: isMultisport ?? this.isMultisport,
       isMeditopia: isMeditopia ?? this.isMeditopia,
+      membershipStartDate: membershipStartDate ?? this.membershipStartDate,
+      membershipEndDate: membershipEndDate ?? this.membershipEndDate,
     );
   }
 }

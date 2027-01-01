@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
+import '../../../core/utils/membership_utils.dart';
 import '../../../data/models/member.dart';
 import '../../../data/models/profile.dart'; // Added
 import '../../../data/repositories/member_repository.dart';
@@ -42,6 +43,9 @@ class _AddEditMemberScreenState extends State<AddEditMemberScreen> {
   bool _isMultisport = false;
   bool _isMeditopia = false;
   bool _isLoading = false;
+
+  DateTime? _membershipStartDate;
+  DateTime? _membershipEndDate;
 
   // Trainer Selection
   List<Profile> _trainers = [];
@@ -87,6 +91,10 @@ class _AddEditMemberScreenState extends State<AddEditMemberScreen> {
       _isActive = widget.member!.isActive;
       _isMultisport = widget.member!.isMultisport;
       _isMeditopia = widget.member!.isMeditopia;
+      _membershipStartDate = widget.member!.membershipStartDate;
+      _membershipEndDate = widget.member!.membershipEndDate;
+    } else {
+      _membershipStartDate = DateUtils.dateOnly(DateTime.now());
     }
   }
 
@@ -129,6 +137,13 @@ class _AddEditMemberScreenState extends State<AddEditMemberScreen> {
 
   Future<void> _saveMember() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (_membershipStartDate != null &&
+        _membershipEndDate != null &&
+        _membershipEndDate!.isBefore(_membershipStartDate!)) {
+      CustomSnackBar.showError(context, 'Bitiş tarihi başlangıç tarihinden önce olamaz');
+      return;
+    }
 
     // Check subscription limits before creating new member
     if (widget.member == null) {
@@ -248,6 +263,8 @@ class _AddEditMemberScreenState extends State<AddEditMemberScreen> {
           trainerId: _selectedTrainerId, 
           isMultisport: _isMultisport,
           isMeditopia: _isMeditopia,
+          membershipStartDate: _membershipStartDate,
+          membershipEndDate: _membershipEndDate,
         );
 
         try {
@@ -296,6 +313,8 @@ class _AddEditMemberScreenState extends State<AddEditMemberScreen> {
           trainerId: _selectedTrainerId,
           isMultisport: _isMultisport,
           isMeditopia: _isMeditopia,
+          membershipStartDate: _membershipStartDate,
+          membershipEndDate: _membershipEndDate,
         );
 
         await repository.update(updatedMember);
@@ -547,6 +566,20 @@ class _AddEditMemberScreenState extends State<AddEditMemberScreen> {
                 keyboardType: TextInputType.number,
                 prefixIcon: const Icon(Icons.confirmation_number_rounded),
               ),
+              const SizedBox(height: 20),
+              _buildDateField(
+                label: 'Üyelik Başlangıç Tarihi',
+                icon: Icons.event_available_rounded,
+                value: _membershipStartDate,
+                onChanged: (date) => setState(() => _membershipStartDate = date),
+              ),
+              const SizedBox(height: 20),
+              _buildDateField(
+                label: 'Üyelik Bitiş Tarihi',
+                icon: Icons.event_busy_rounded,
+                value: _membershipEndDate,
+                onChanged: (date) => setState(() => _membershipEndDate = date),
+              ),
               const SizedBox(height: 24),
               Text(
                 'Acil Durum Bilgileri',
@@ -703,6 +736,50 @@ class _AddEditMemberScreenState extends State<AddEditMemberScreen> {
           ),
         ),
       ),
+      ),
+    );
+  }
+
+  Widget _buildDateField({
+    required String label,
+    required IconData icon,
+    required DateTime? value,
+    required ValueChanged<DateTime?> onChanged,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: value ?? _membershipStartDate ?? DateTime.now(),
+          firstDate: DateTime(2000),
+          lastDate: DateTime(2100),
+        );
+        if (picked != null) onChanged(picked);
+      },
+      child: InputDecorator(
+        isEmpty: value == null,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+          prefixIcon: Icon(icon, color: AppColors.textSecondary),
+          suffixIcon: value == null
+              ? null
+              : IconButton(
+                  tooltip: 'Tarihi temizle',
+                  icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                  onPressed: () => onChanged(null),
+                ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.glassBorder),
+          ),
+          filled: true,
+          fillColor: AppColors.surfaceDark,
+        ),
+        child: value == null
+            ? null
+            : Text(MembershipUtils.format(value), style: AppTextStyles.body),
       ),
     );
   }

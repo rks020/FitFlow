@@ -1,5 +1,6 @@
 import { supabaseClient } from './supabase-config.js';
 import { showToast } from './utils.js';
+import { todayIso, validateMembershipDates } from './modules/membership.js';
 
 // Load trainers for dropdown
 async function loadTrainers() {
@@ -65,6 +66,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    document.getElementById('member-start-date').value = todayIso();
+
     const form = document.getElementById('add-member-form');
     const saveBtn = document.getElementById('save-member-btn');
 
@@ -79,6 +82,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const trainerId = document.getElementById('member-trainer').value.trim();
         const isMultisport = document.getElementById('member-multisport').checked;
         const isMeditopia = document.getElementById('member-meditopia').checked;
+        const startDate = document.getElementById('member-start-date').value || null;
+        const endDate = document.getElementById('member-end-date').value || null;
+
+        const dateError = validateMembershipDates(startDate, endDate);
+        if (dateError) {
+            showToast(dateError, 'error');
+            return;
+        }
 
         let sessionCount = null;
         if (selectedPackage === 'Manuel') {
@@ -164,12 +175,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (sessionCount !== null) updatePayload.session_count = sessionCount;
                 if (isMultisport) updatePayload.is_multisport = true;
                 if (isMeditopia) updatePayload.is_meditopia = true;
+                if (startDate) updatePayload.membership_start_date = startDate;
+                if (endDate) updatePayload.membership_end_date = endDate;
 
                 if (Object.keys(updatePayload).length > 0) {
-                    await supabaseClient
+                    const { data: updated, error: updateError } = await supabaseClient
                         .from('members')
                         .update(updatePayload)
-                        .eq('id', data.user.id);
+                        .eq('id', data.user.id)
+                        .select('id');
+
+                    // Üye bu noktada oluşmuş durumda; eksik kalan bilgileri düzenleme ekranında tamamlat.
+                    if (updateError || !updated?.length) {
+                        console.error('Member details update failed:', updateError);
+                        showToast('Üye oluşturuldu ama paket/tarih bilgileri kaydedilemedi. Lütfen düzenleme ekranından girin.', 'error');
+                        setTimeout(() => {
+                            window.location.href = `edit-member.html?id=${data.user.id}`;
+                        }, 2500);
+                        return;
+                    }
                 }
             }
 

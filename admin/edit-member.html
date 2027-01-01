@@ -57,6 +57,17 @@
                         <input type="number" id="member-sessions" min="0" placeholder="0">
                     </div>
 
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Üyelik Başlangıç Tarihi</label>
+                            <input type="date" id="member-start-date">
+                        </div>
+                        <div class="form-group">
+                            <label>Üyelik Bitiş Tarihi</label>
+                            <input type="date" id="member-end-date">
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <label>Eğitmen Ata</label>
                         <select id="member-trainer">
@@ -141,9 +152,10 @@
     <div id="toast-container" class="toast-container"></div>
 
     <!-- Scripts -->
-    <script type="module" src="js/edit-member.js"></script>
+    <script type="module" src="js/edit-member.js?v=5"></script>
 
     <style>
+        input[type="date"] { color-scheme: dark; }
         /* Switch styles */
         .switch {
             position: relative;

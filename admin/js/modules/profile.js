@@ -1,5 +1,7 @@
 import { supabaseClient } from '../supabase-config.js';
 import { showToast, formatDate } from '../utils.js';
+import { DEFAULT_REMINDER_DAYS, REMINDER_DAY_OPTIONS, reminderDayLabel } from './membership.js';
+import { initNotifications } from './notifications.js?v=5';
 
 export async function loadProfile() {
     const contentArea = document.getElementById('content-area');
@@ -384,6 +386,53 @@ async function loadProfileData() {
     }
 }
 
+// Gün seçenekleri; her tıklama hemen kaydedilir
+function setupReminderDays(userId, savedDays) {
+    const container = document.getElementById('reminder-day-options');
+    let selected = [...savedDays];
+
+    const render = (disabled = false) => {
+        container.innerHTML = '';
+        REMINDER_DAY_OPTIONS.forEach(day => {
+            const active = selected.includes(day);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = reminderDayLabel(day);
+            btn.disabled = disabled;
+            btn.setAttribute('aria-pressed', active);
+            btn.style.cssText = `padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; border: 1px solid ${active ? '#FFD700' : '#444'}; background: ${active ? '#FFD700' : '#222'}; color: ${active ? '#000' : '#eee'};`;
+            btn.onclick = () => toggle(day);
+            container.appendChild(btn);
+        });
+    };
+
+    const toggle = async (day) => {
+        const previous = selected;
+        selected = previous.includes(day)
+            ? previous.filter(d => d !== day)
+            : [...previous, day].sort((a, b) => a - b);
+        render(true);
+
+        const { data, error } = await supabaseClient
+            .from('profiles')
+            .update({ membership_reminder_days: selected })
+            .eq('id', userId)
+            .select('id');
+
+        if (error || !data?.length) {
+            console.error('Reminder days update failed:', error);
+            selected = previous;
+            showToast('Bildirim günleri kaydedilemedi', 'error');
+        } else {
+            showToast('Bildirim günleri kaydedildi', 'success');
+            initNotifications();
+        }
+        render();
+    };
+
+    render();
+}
+
 function renderProfile(user, profile, membersCount, trainersCount) {
     const container = document.getElementById('profile-content');
     if (!container) return; // Stop if user navigated away
@@ -467,6 +516,14 @@ function renderProfile(user, profile, membersCount, trainersCount) {
             </div>
         </div>
 
+        <div class="profile-card">
+            <div class="package-title">⏰ Üyelik Bitiş Bildirimleri</div>
+            <p class="package-expiry" style="margin: 6px 0 14px;">
+                Üyelerin bitiş tarihine kaç gün kala bildirim almak istediğinizi seçin. Birden fazla seçebilirsiniz; hiçbiri seçili değilse bildirim gönderilmez.
+            </p>
+            <div id="reminder-day-options" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </div>
+
         <button class="pro-upgrade-btn">
             ⬆ Pro'ya Yükselt
         </button>
@@ -485,6 +542,8 @@ function renderProfile(user, profile, membersCount, trainersCount) {
 
     // Setup Delete Listener
     document.getElementById('delete-account-btn').addEventListener('click', () => showDeleteAccountModal(user.id));
+
+    setupReminderDays(user.id, profile.membership_reminder_days ?? DEFAULT_REMINDER_DAYS);
 
     // Setup Pro Upgrade Modal
     setupProUpgradeModal();

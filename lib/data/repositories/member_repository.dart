@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/utils/membership_utils.dart';
 import '../models/member.dart';
 
 class MemberRepository {
@@ -36,6 +37,8 @@ class MemberRepository {
       'session_count': member.sessionCount,
       'is_multisport': member.isMultisport,
       'is_meditopia': member.isMeditopia,
+      'membership_start_date': MembershipUtils.toDbDate(member.membershipStartDate),
+      'membership_end_date': MembershipUtils.toDbDate(member.membershipEndDate),
     });
   }
 
@@ -170,6 +173,8 @@ class MemberRepository {
       'trainer_id': member.trainerId, // Always include trainer_id (null or value)
       'is_multisport': member.isMultisport,
       'is_meditopia': member.isMeditopia,
+      'membership_start_date': MembershipUtils.toDbDate(member.membershipStartDate),
+      'membership_end_date': MembershipUtils.toDbDate(member.membershipEndDate),
     };
     
     await _client.from('members').update(updateData).eq('id', member.id);

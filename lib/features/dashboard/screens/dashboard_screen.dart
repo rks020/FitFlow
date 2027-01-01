@@ -29,6 +29,7 @@ import 'package:fitflow/features/profile/screens/change_password_screen.dart';
 import 'announcements_screen.dart';
 import '../../../core/services/presence_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../profile/screens/membership_reminders_screen.dart';
 import 'package:fitflow/features/finance/screens/finance_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -103,6 +104,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         NotificationService.clearPendingMessage();
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const FinanceScreen(initialTabIndex: 1)),
+        );
+      } else if (type == 'membership_expiring') {
+        NotificationService.clearPendingMessage();
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const MembershipRemindersScreen()),
         );
       } else if (type == 'new_class') {
          final classId = data['classId'];

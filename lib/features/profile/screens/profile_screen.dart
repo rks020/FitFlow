@@ -19,6 +19,7 @@ import 'upgrade_to_pro_screen.dart';
 import 'support_screen.dart';
 import 'master_schedule_screen.dart';
 import 'low_session_notifications_screen.dart';
+import 'membership_reminders_screen.dart';
 import 'water_notification_settings_screen.dart';
 
 import 'package:fitflow/features/auth/screens/welcome_screen.dart';
@@ -662,6 +663,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   MaterialPageRoute(
                                     builder: (context) =>
                                         const LowSessionNotificationsScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Üyelik Bitiş Bildirimleri Entry
+                          GlassCard(
+                            child: _ProfileOption(
+                              icon: Icons.event_busy_rounded,
+                              title: 'Üyelik Bitiş Bildirimleri',
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const MembershipRemindersScreen(),
                                   ),
                                 );
                               },

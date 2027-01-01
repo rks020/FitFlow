@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
+import '../../../core/utils/membership_utils.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/ambient_background.dart';
 import '../../../data/models/payment.dart';
@@ -92,7 +93,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
       var query = _supabase
           .from('members')
-          .select('id, name, phone, email, subscription_package, session_count, is_active, is_multisport, is_meditopia, profiles:trainer_id(first_name, last_name), payments(id, date)')
+          .select('id, name, phone, email, subscription_package, session_count, is_active, is_multisport, is_meditopia, membership_start_date, membership_end_date, profiles:trainer_id(first_name, last_name), payments(id, date)')
           .eq('organization_id', orgId)
           .eq('is_multisport', false)
           .eq('is_meditopia', false);
@@ -618,6 +619,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
       }
     }
 
+    final membershipStart = MembershipUtils.parseDbDate(m['membership_start_date']);
+    final membershipEnd = MembershipUtils.parseDbDate(m['membership_end_date']);
+
     Color statusColor = AppColors.accentRed;
     String iconStr = '❌';
     String statusMsg = 'Dersi kalmadı! (Ödeme Bekliyor)';
@@ -687,6 +691,15 @@ class _FinanceScreenState extends State<FinanceScreen> {
                             : 'Paket: $pkg',
                         style: AppTextStyles.caption2.copyWith(
                           color: Colors.white54,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Başlangıç: ${MembershipUtils.format(membershipStart)} • Bitiş: ${MembershipUtils.format(membershipEnd)}',
+                        style: AppTextStyles.caption2.copyWith(
+                          color: membershipEnd != null
+                              ? MembershipUtils.statusColor(membershipEnd)
+                              : Colors.white54,
                         ),
                       ),
                       const SizedBox(height: 6),

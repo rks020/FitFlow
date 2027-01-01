@@ -1,5 +1,6 @@
 import { supabaseClient } from './supabase-config.js';
 import { showToast } from './utils.js';
+import { validateMembershipDates } from './modules/membership.js';
 
 // Load trainers for dropdown
 async function loadTrainers(selectedId) {
@@ -103,6 +104,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('member-email').value = member.email;
         document.getElementById('member-phone').value = member.phone || '';
         document.getElementById('member-sessions').value = member.session_count || 0;
+        document.getElementById('member-start-date').value = member.membership_start_date || '';
+        document.getElementById('member-end-date').value = member.membership_end_date || '';
         document.getElementById('emergency-contact').value = member.emergency_contact || '';
         document.getElementById('emergency-phone').value = member.emergency_phone || '';
         document.getElementById('member-active').checked = member.is_active;
@@ -200,6 +203,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const isMultisport = document.getElementById('member-multisport').checked;
         const isMeditopia = document.getElementById('member-meditopia').checked;
 
+        const startDate = document.getElementById('member-start-date').value || null;
+        const endDate = document.getElementById('member-end-date').value || null;
+
+        const dateError = validateMembershipDates(startDate, endDate);
+        if (dateError) {
+            showToast(dateError, 'error');
+            return;
+        }
+
         if (!firstname || !lastname) {
             showToast('Ad ve Soyad zorunludur', 'error');
             return;
@@ -219,6 +231,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     subscription_package: packageInfo || null,
                     session_count: parseInt(sessions) || 0,
                     trainer_id: trainerId || null,
+                    membership_start_date: startDate,
+                    membership_end_date: endDate,
                     emergency_contact: emergencyContact || null,
                     emergency_phone: emergencyPhone || null,
                     is_active: isActive,

@@ -1,6 +1,7 @@
 import { supabaseClient } from '../supabase-config.js';
+import { escapeHtml, formatIsoDate, membershipStatus, validateMembershipDates } from './membership.js';
+import { initNotifications } from './notifications.js?v=5';
 import { showToast } from '../utils.js';
-import { initNotifications } from './notifications.js';
 
 let currentFinanceTab = 'payments'; // 'payments' | 'upcoming'
 
@@ -128,13 +129,15 @@ export async function loadFinance() {
                             <th style="padding: 12px;">Eğitmen</th>
                             <th style="padding: 12px;">Mevcut Paket</th>
                             <th style="padding: 12px;">Kalan Ders / Durum</th>
+                            <th style="padding: 12px;">Başlangıç Tarihi</th>
+                            <th style="padding: 12px;">Bitiş Tarihi</th>
                             <th style="padding: 12px;">Son Ödeme Tarihi</th>
                             <th style="padding: 12px;">Telefon</th>
                             <th style="padding: 12px; text-align: right;">İşlemler</th>
                         </tr>
                     </thead>
                     <tbody id="upcoming-payments-table-body">
-                        <tr><td colspan="7" style="padding: 20px; text-align: center;">Yükleniyor...</td></tr>
+                        <tr><td colspan="9" style="padding: 20px; text-align: center;">Yükleniyor...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -644,7 +647,7 @@ async function loadUpcomingPaymentsList() {
 
         let query = supabaseClient
             .from('members')
-            .select('id, name, phone, email, subscription_package, session_count, trainer_id, is_active, is_multisport, is_meditopia, profiles:trainer_id(first_name, last_name), payments(id, date)')
+            .select('id, name, phone, email, subscription_package, session_count, trainer_id, is_active, is_multisport, is_meditopia, membership_start_date, membership_end_date, profiles:trainer_id(first_name, last_name), payments(id, date)')
             .eq('organization_id', profile.organization_id)
             .eq('is_multisport', false)
             .eq('is_meditopia', false)
@@ -680,9 +683,83 @@ async function loadUpcomingPaymentsList() {
         console.error('Error loading upcoming payments:', e);
         const tbody = document.getElementById('upcoming-payments-table-body');
         if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #ef4444;">Liste yüklenirken hata oluştu.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" style="padding: 20px; text-align: center; color: #ef4444;">Liste yüklenirken hata oluştu.</td></tr>';
         }
     }
+}
+
+// Tarihe tıklanınca başlangıç/bitiş tarihini düzenleyen pencere
+window.editMembershipDates = (memberId) => {
+    const member = upcomingMembersCache.find(m => m.id === memberId);
+    if (!member) return;
+
+    const modal = document.createElement('div');
+    modal.className = 'modal active';
+    modal.innerHTML = `
+        <div class="modal-content" style="max-width: 420px;">
+            <h2>${escapeHtml(member.name)} - Üyelik Tarihleri</h2>
+            <form>
+                <div class="form-group">
+                    <label>Başlangıç Tarihi</label>
+                    <input type="date" name="start" value="${member.membership_start_date || ''}">
+                </div>
+                <div class="form-group">
+                    <label>Bitiş Tarihi</label>
+                    <input type="date" name="end" value="${member.membership_end_date || ''}">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary">İptal</button>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    const form = modal.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    form.querySelector('.btn-secondary').onclick = () => modal.remove();
+
+    form.onsubmit = async (e) => {
+        e.preventDefault();
+        const start = form.elements.start.value || null;
+        const end = form.elements.end.value || null;
+
+        const dateError = validateMembershipDates(start, end);
+        if (dateError) {
+            showToast(dateError, 'error');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        const { data, error } = await supabaseClient
+            .from('members')
+            .update({ membership_start_date: start, membership_end_date: end })
+            .eq('id', memberId)
+            .select('id');
+
+        if (error || !data?.length) {
+            console.error('Membership dates update failed:', error);
+            showToast('Tarihler kaydedilemedi', 'error');
+            submitBtn.disabled = false;
+            return;
+        }
+
+        member.membership_start_date = start;
+        member.membership_end_date = end;
+        modal.remove();
+        renderUpcomingTable();
+        initNotifications();
+        showToast('Üyelik tarihleri güncellendi', 'success');
+    };
+};
+
+function membershipDateCell(member, date, color) {
+    return `
+        <span onclick="editMembershipDates('${member.id}')" title="Üyelik tarihlerini düzenlemek için tıklayın" style="cursor: pointer; white-space: nowrap; color: ${date ? color : '#888'}; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block;">
+            ${date ? formatIsoDate(date) : '+ Ekle'}
+        </span>
+    `;
 }
 
 function renderUpcomingTable() {
@@ -696,7 +773,7 @@ function renderUpcomingTable() {
     }
 
     if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #888;">Bu filtreye uygun üye bulunmuyor.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="padding: 24px; text-align: center; color: #888;">Bu filtreye uygun üye bulunmuyor.</td></tr>';
         return;
     }
 
@@ -743,6 +820,7 @@ function renderUpcomingTable() {
         }
 
         const safeName = (m.name || '').replace(/'/g, "\\'");
+        const endStatus = m.membership_end_date ? membershipStatus(m.membership_end_date) : null;
 
         return `
             <tr style="border-bottom: 1px solid #333;">
@@ -761,6 +839,11 @@ function renderUpcomingTable() {
                     <span style="background: ${badgeBg}; color: ${badgeColor}; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; display: inline-block;">
                         ${statusText}
                     </span>
+                </td>
+                <td style="padding: 12px;">${membershipDateCell(m, m.membership_start_date, '#ddd')}</td>
+                <td style="padding: 12px;">
+                    ${membershipDateCell(m, m.membership_end_date, endStatus?.color)}
+                    ${endStatus && endStatus.days <= 7 ? `<div style="font-size: 11px; margin-top: 4px; color: ${endStatus.color};">${endStatus.days < 0 ? 'Süresi doldu' : endStatus.days === 0 ? 'Bugün bitiyor' : `${endStatus.days} gün kaldı`}</div>` : ''}
                 </td>
                 <td style="padding: 12px;">
                     ${lastPaymentDisplay}

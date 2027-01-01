@@ -19,6 +19,7 @@ import '../../data/models/class_session.dart';
 import '../../data/repositories/class_repository.dart';
 import '../../features/diets/screens/member_diet_screen.dart';
 import '../../features/finance/screens/finance_screen.dart';
+import '../../features/profile/screens/membership_reminders_screen.dart';
 
 class NotificationService {
   final _supabase = Supabase.instance.client;
@@ -319,6 +320,19 @@ class NotificationService {
           navigatorKey.currentState?.push(
             MaterialPageRoute(
               builder: (_) => const FinanceScreen(initialTabIndex: 1),
+            ),
+          );
+        } else {
+          Future.delayed(const Duration(milliseconds: 500), () {
+            _handleMessageData(data);
+          });
+        }
+    } else if (type == 'membership_expiring') {
+        NotificationService.clearPendingMessage();
+        if (navigatorKey.currentContext != null) {
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (_) => const MembershipRemindersScreen(),
             ),
           );
         } else {
