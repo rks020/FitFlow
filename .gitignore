@@ -50,3 +50,14 @@ android/app/google-services.json
 *.p8
 *.keystore
 .env
+
+# Gizli anahtarlar - asla commit etmeyin
+supabaseacces
+*firebase-adminsdk*.json
+*.jks
+*.keystore
+*.p8
+*.p12
+.env
+.env.*
+android/key.properties
