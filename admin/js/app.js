@@ -1,14 +1,14 @@
-import { initAuth, logout } from './auth.js?v=5';
-import { loadDashboard } from './modules/dashboard.js?v=5';
-import { loadTrainers } from './modules/trainers.js?v=5';
-import { loadMembers } from './modules/members.js?v=5';
-import { loadClasses } from './modules/classes.js?v=5';
-import { loadAnnouncements } from './modules/announcements.js?v=5';
-import { loadProfile } from './modules/profile.js?v=5';
-import { loadFinance } from './modules/finance.js?v=5';
-import { loadWorkouts } from './modules/workouts.js?v=5';
-import { loadWeeklySchedule } from './modules/schedule-grid.js?v=5';
-import { initNotifications, setupNotificationListeners } from './modules/notifications.js?v=5';
+import { initAuth, logout } from './auth.js?v=6';
+import { loadDashboard } from './modules/dashboard.js?v=6';
+import { loadTrainers } from './modules/trainers.js?v=6';
+import { loadMembers } from './modules/members.js?v=6';
+import { loadClasses } from './modules/classes.js?v=6';
+import { loadAnnouncements } from './modules/announcements.js?v=6';
+import { loadProfile } from './modules/profile.js?v=6';
+import { loadFinance } from './modules/finance.js?v=6';
+import { loadWorkouts } from './modules/workouts.js?v=6';
+import { loadWeeklySchedule } from './modules/schedule-grid.js?v=6';
+import { initNotifications, setupNotificationListeners } from './modules/notifications.js?v=6';
 
 // Page Mappings
 const pageLoaders = {

@@ -13,13 +13,13 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 function buildBody({ member_names: names, days_before: days }: Reminder): string {
-  const when = days === 0 ? 'bugün bitiyor' : days === 1 ? 'yarın bitiyor' : `${days} gün sonra bitiyor`
-  if (names.length === 1) return `${names[0]} adlı üyenin üyeliği ${when}.`
+  const when = days === 0 ? 'üyeliği bugün bitiyor' : `üyeliğinin bitmesine ${days} gün kaldı`
+  if (names.length === 1) return `${names[0]} adlı üyenin ${when}.`
   const shown = names.slice(0, 3).join(', ')
   const rest = names.length - 3
   return rest > 0
-    ? `${shown} ve ${rest} üyenin daha üyeliği ${when}.`
-    : `${shown} adlı üyelerin üyeliği ${when}.`
+    ? `${shown} ve ${rest} üyenin daha ${when}.`
+    : `${shown} adlı üyelerin ${when}.`
 }
 
 // Called by pg_cron. The database claims each reminder once, so calling this

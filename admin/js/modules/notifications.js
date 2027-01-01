@@ -37,7 +37,7 @@ export async function initNotifications() {
         console.log(`[Notifications] Found ${lowSessionMembers?.length || 0} low session members`);
         const reminderDays = profile.membership_reminder_days ?? DEFAULT_REMINDER_DAYS;
         const expiringMembers = await loadExpiringMembers(user.id, profile, reminderDays);
-        updateNotificationUI(lowSessionMembers || [], expiringMembers, reminderDays, storageKey);
+        updateNotificationUI(lowSessionMembers || [], expiringMembers, storageKey);
 
     } catch (e) {
         console.error('[Notifications] Error loading notifications:', e);
@@ -67,22 +67,20 @@ async function loadExpiringMembers(userId, profile, reminderDays) {
     return data || [];
 }
 
-// Her hatırlatma gününde bildirim yeniden "okunmamış" olsun diye anahtar,
-// ulaşılan son hatırlatma gününü de içerir.
-function expiryKey(member, reminderDays) {
+// Bildirim her gün yeniden "okunmamış" olsun diye anahtar kalan günü de içerir.
+function expiryKey(member) {
     const { days } = membershipStatus(member.membership_end_date);
-    const reached = days < 0 ? 'expired' : Math.min(...reminderDays.filter(d => d >= days));
-    return `${member.id}_end_${member.membership_end_date}_${reached}`;
+    return `${member.id}_end_${member.membership_end_date}_${days < 0 ? 'expired' : days}`;
 }
 
-function updateNotificationUI(members, expiringMembers, reminderDays, storageKey) {
+function updateNotificationUI(members, expiringMembers, storageKey) {
     const badge = document.getElementById('notification-badge');
     const list = document.getElementById('notification-list');
     
     if (!badge || !list) return;
 
     window.currentNotificationStorageKey = storageKey;
-    const expiryKeys = expiringMembers.map(m => expiryKey(m, reminderDays));
+    const expiryKeys = expiringMembers.map(expiryKey);
     window.currentNotificationMemberIds = [
         ...members.map(m => `${m.id}_${m.session_count ?? 0}`),
         ...expiryKeys

@@ -1,7 +1,7 @@
 import { supabaseClient } from '../supabase-config.js';
 import { showToast, formatDate } from '../utils.js';
 import { DEFAULT_REMINDER_DAYS, REMINDER_DAY_OPTIONS, reminderDayLabel } from './membership.js';
-import { initNotifications } from './notifications.js?v=5';
+import { initNotifications } from './notifications.js?v=6';
 
 export async function loadProfile() {
     const contentArea = document.getElementById('content-area');
@@ -389,7 +389,8 @@ async function loadProfileData() {
 // Gün seçenekleri; her tıklama hemen kaydedilir
 function setupReminderDays(userId, savedDays) {
     const container = document.getElementById('reminder-day-options');
-    let selected = [...savedDays];
+    // En büyük değer hatırlatmaların başladığı gündür
+    let selected = savedDays.length ? [Math.max(...savedDays)] : [];
 
     const render = (disabled = false) => {
         container.innerHTML = '';
@@ -408,9 +409,7 @@ function setupReminderDays(userId, savedDays) {
 
     const toggle = async (day) => {
         const previous = selected;
-        selected = previous.includes(day)
-            ? previous.filter(d => d !== day)
-            : [...previous, day].sort((a, b) => a - b);
+        selected = previous.includes(day) ? [] : [day];
         render(true);
 
         const { data, error } = await supabaseClient
@@ -519,7 +518,7 @@ function renderProfile(user, profile, membersCount, trainersCount) {
         <div class="profile-card">
             <div class="package-title">⏰ Üyelik Bitiş Bildirimleri</div>
             <p class="package-expiry" style="margin: 6px 0 14px;">
-                Üyelerin bitiş tarihine kaç gün kala bildirim almak istediğinizi seçin. Birden fazla seçebilirsiniz; hiçbiri seçili değilse bildirim gönderilmez.
+                Bildirimler bitiş tarihine kaç gün kala başlasın? Seçtiğiniz günden bitiş gününe kadar her gün 10:00'da bir bildirim gelir. Seçili güne tekrar dokunursanız bildirimler kapanır.
             </p>
             <div id="reminder-day-options" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
         </div>

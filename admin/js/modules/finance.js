@@ -1,6 +1,6 @@
 import { supabaseClient } from '../supabase-config.js';
 import { escapeHtml, formatIsoDate, membershipStatus, validateMembershipDates } from './membership.js';
-import { initNotifications } from './notifications.js?v=5';
+import { initNotifications } from './notifications.js?v=6';
 import { showToast } from '../utils.js';
 
 let currentFinanceTab = 'payments'; // 'payments' | 'upcoming'

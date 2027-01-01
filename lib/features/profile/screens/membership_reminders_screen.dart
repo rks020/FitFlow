@@ -24,7 +24,7 @@ class _MembershipRemindersScreenState extends State<MembershipRemindersScreen> {
   bool _isLoading = true;
   bool _hasError = false;
   bool _isSaving = false;
-  Set<int> _selectedDays = {};
+  int? _startDay; // null = bildirim kapalı
   List<Map<String, dynamic>> _members = [];
 
   @override
@@ -60,10 +60,12 @@ class _MembershipRemindersScreenState extends State<MembershipRemindersScreen> {
 
       if (!mounted) return;
       setState(() {
-        _selectedDays = Set<int>.from(
+        final days = List<int>.from(
           profile['membership_reminder_days'] as List? ??
               MembershipUtils.defaultReminderDays,
-        );
+        )..sort();
+        // En büyük değer hatırlatmaların başladığı gündür
+        _startDay = days.isEmpty ? null : days.last;
         _members = List<Map<String, dynamic>>.from(members);
         _isLoading = false;
         _hasError = false;
@@ -79,28 +81,27 @@ class _MembershipRemindersScreenState extends State<MembershipRemindersScreen> {
     }
   }
 
-  Future<void> _toggleDay(int day) async {
+  Future<void> _selectDay(int day) async {
     if (_isSaving) return;
-    final previous = _selectedDays;
-    final updated = {...previous};
-    if (!updated.remove(day)) updated.add(day);
+    final previous = _startDay;
+    final updated = previous == day ? null : day;
 
     setState(() {
-      _selectedDays = updated;
+      _startDay = updated;
       _isSaving = true;
     });
 
     try {
       await _supabase
           .from('profiles')
-          .update({'membership_reminder_days': updated.toList()..sort()})
+          .update({'membership_reminder_days': [if (updated != null) updated]})
           .eq('id', _supabase.auth.currentUser!.id)
           .select('id')
           .single();
     } catch (e) {
       debugPrint('Error saving reminder days: $e');
       if (mounted) {
-        setState(() => _selectedDays = previous);
+        setState(() => _startDay = previous);
         CustomSnackBar.showError(context, 'Bildirim günleri kaydedilemedi');
       }
     } finally {
@@ -172,10 +173,10 @@ class _MembershipRemindersScreenState extends State<MembershipRemindersScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Ne zaman bildirim gelsin?', style: AppTextStyles.headline),
+                Text('Bildirimler ne zaman başlasın?', style: AppTextStyles.headline),
                 const SizedBox(height: 6),
                 Text(
-                  'Birden fazla gün seçebilirsiniz. Hiçbiri seçili değilse bildirim gönderilmez.',
+                  'Seçtiğiniz günden bitiş gününe kadar her gün 10:00\'da bir bildirim gelir. Seçili güne tekrar dokunursanız bildirimler kapanır.',
                   style: AppTextStyles.caption1.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 12),
@@ -183,7 +184,7 @@ class _MembershipRemindersScreenState extends State<MembershipRemindersScreen> {
                   spacing: 8,
                   runSpacing: 4,
                   children: MembershipUtils.reminderDayOptions.map((day) {
-                    final selected = _selectedDays.contains(day);
+                    final selected = _startDay == day;
                     return FilterChip(
                       label: Text(MembershipUtils.reminderDayLabel(day)),
                       selected: selected,
@@ -195,7 +196,7 @@ class _MembershipRemindersScreenState extends State<MembershipRemindersScreen> {
                         color: selected ? Colors.black : Colors.white,
                         fontWeight: FontWeight.w600,
                       ),
-                      onSelected: (_) => _toggleDay(day),
+                      onSelected: (_) => _selectDay(day),
                     );
                   }).toList(),
                 ),
