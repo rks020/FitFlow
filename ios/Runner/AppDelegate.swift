@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import firebase_messaging
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -7,10 +8,8 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // Set notification delegate
-    if #available(iOS 10.0, *) {
-      UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
-    }
+    // UIScene'de eklentiler açılıştan sonra kaydolduğu için bildirim delegate'i burada kurulmalı
+    FLTFirebaseMessagingPlugin.configureNotificationCenterDelegate()
 
     // Register for remote notifications
     application.registerForRemoteNotifications()

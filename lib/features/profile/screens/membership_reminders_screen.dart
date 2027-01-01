@@ -176,7 +176,7 @@ class _MembershipRemindersScreenState extends State<MembershipRemindersScreen> {
                 Text('Bildirimler ne zaman başlasın?', style: AppTextStyles.headline),
                 const SizedBox(height: 6),
                 Text(
-                  'Seçtiğiniz günden bitiş gününe kadar her gün 10:00\'da bir bildirim gelir. Seçili güne tekrar dokunursanız bildirimler kapanır.',
+                  'Seçtiğiniz günden bitiş gününe kadar her gün bir bildirim gelir. Seçili güne tekrar dokunursanız bildirimler kapanır.',
                   style: AppTextStyles.caption1.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 12),

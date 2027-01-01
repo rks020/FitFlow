@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart'; // Add this import
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -47,7 +48,7 @@ class NotificationService {
     tz.setLocalLocation(tz.getLocation(timeZoneName));
     
     // 0.1 Initialize Local Notifications
-    const androidSettings = AndroidInitializationSettings('@mipmap/launcher_icon');
+    const androidSettings = AndroidInitializationSettings('@drawable/ic_notification');
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -102,10 +103,7 @@ class NotificationService {
     _supabase.auth.onAuthStateChange.listen((data) async {
       if (data.session?.user != null) {
         // Logged In
-        final token = await FirebaseMessaging.instance.getToken();
-        if (token != null) {
-          await _saveToken(token);
-        }
+        await _registerDevice();
       } else if (data.event == AuthChangeEvent.signedOut) {
         // Logged Out
         await cancelWaterReminders(); // Clear water reminders on logout
@@ -127,8 +125,6 @@ class NotificationService {
         sound: true,
         provisional: false,
       );
-      // For Apple, we also need APNs token
-      final apnsToken = await fcm.getAPNSToken();
     } else {
        // Android Permission
        await fcm.requestPermission(
@@ -155,6 +151,11 @@ class NotificationService {
          _saveToken(newToken);
        }
     });
+
+    // İzin verildikten sonra tekrar dene: ilk açılışta APNs token'ı henüz hazır olmayabilir
+    if (_supabase.auth.currentUser != null) {
+      unawaited(_registerDevice());
+    }
 
     // 4. Handle Foreground Messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -496,7 +497,7 @@ class NotificationService {
               channelDescription: 'Su içme hatırlatıcı bildirimleri',
               importance: Importance.max,
               priority: Priority.high,
-              icon: '@mipmap/launcher_icon',
+              icon: '@drawable/ic_notification',
             ),
             iOS: DarwinNotificationDetails(
               presentAlert: true,
@@ -558,7 +559,7 @@ class NotificationService {
             importance: Importance.max,
             priority: Priority.high,
             ticker: 'ticker',
-            icon: '@mipmap/launcher_icon',
+            icon: '@drawable/ic_notification',
             playSound: true,
             enableVibration: true,
           ),
@@ -654,6 +655,28 @@ class NotificationService {
   }
 
 
+  /// Cihazı bildirimler için kaydeder. iOS'ta APNs token'ı gelmeden getToken()
+  /// hata verdiği için önce onu bekler.
+  Future<void> _registerDevice() async {
+    try {
+      if (Platform.isIOS) {
+        var apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        for (var i = 0; apnsToken == null && i < 15; i++) {
+          await Future.delayed(const Duration(seconds: 1));
+          apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        }
+        if (apnsToken == null) {
+          debugPrint('Push registration: APNs token not available');
+          return;
+        }
+      }
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) await _saveToken(token);
+    } catch (e) {
+      debugPrint('Push registration failed: $e');
+    }
+  }
+
   Future<void> _saveToken(String token) async {
     final userId = _supabase.auth.currentUser?.id;
     if (userId == null) return;
@@ -723,7 +746,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
      
      // Initialize minimal settings for Android
      const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/launcher_icon');
+        AndroidInitializationSettings('@drawable/ic_notification');
      
      // Note: In background, we don't need callbacks usually, just show
      await flutterLocalNotificationsPlugin.initialize(

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bildirim simgesi: Android yalnızca saydamlığı kullandığı için tek renk logo silueti. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="540"
+    android:viewportHeight="540">
+    <group
+        android:translateX="-242"
+        android:translateY="-242">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M377,342a31,36 0,1 1,62 0a31,36 0,1 1,-62 0Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M277,497C300,440 340,400 400,393C460,385 500,360 527,314C515,370 485,400 445,418C425,430 428,470 405,505C375,550 335,570 345,610C348,625 355,632 365,636C335,640 312,625 312,590C312,550 350,500 365,465C370,445 350,438 325,448C305,457 290,478 277,497Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M549,327C620,285 710,285 740,330C775,390 745,480 690,545C600,650 470,727 360,727C290,727 262,690 268,640C272,610 285,580 301,561C296,610 315,655 365,655C440,655 550,590 610,520C670,455 700,390 685,345C672,310 620,308 549,327Z" />
+    </group>
+</vector>
